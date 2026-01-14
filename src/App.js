@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Component } from 'react';
 import './styles.css';
 
 import Searchbar from './components/Searchbar';
@@ -9,45 +9,72 @@ import Modal from './components/Modal';
 
 const api_key = '53820652-6964ef6fc2797102960f5b7d7';
 
-export default function App() {
-  const [query, setQuery] = useState('');
-  const [images, setImages] = useState([]);
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [modalImage, setModalImage] = useState(null);
+export default class App extends Component {
+  state = {
+    query: '',
+    images: [],
+    page: 1,
+    loading: false,
+    modalImage: null,
+  };
 
-  useEffect(() => {
-    if (!query) return;
+  componentDidUpdate(prevProps, prevState) {
+    // Якщо змінися запит або сторінка то робимо запит
+    if (prevState.query !== this.state.query || prevState.page !== this.state.page) {
+      this.fetchImages();
+    }
+  }
 
-    setLoading(true);
+  fetchImages = () => {
+    const { query, page } = this.state;
+    this.setState({ loading: true });
 
     fetch(
       `https://pixabay.com/api/?q=${query}&page=${page}&key=${api_key}&image_type=photo&orientation=horizontal&per_page=12`
     )
       .then(res => res.json())
       .then(data => {
-        setImages(prev => [...prev, ...data.hits]);
+        this.setState(prevState => ({
+          images: [...prevState.images, ...data.hits],
+        }));
       })
-      .finally(() => setLoading(false));
-  }, [query, page]);
-
-  const handleSearch = value => {
-    setQuery(value);
-    setImages([]);
-    setPage(1);
+      .finally(() => this.setState({ loading: false }));
   };
 
-  return (
-    <>
-      <Searchbar onSubmit={handleSearch} />
-      <ImageGallery images={images} onClick={setModalImage} />
-      {loading && <Loader />}
-      {images.length > 0 && !loading && (
-        <Button onClick={() => setPage(page + 1)} />
-      )}
-      {modalImage && (
-        <Modal image={modalImage} onClose={() => setModalImage(null)} />
-      )}
-    </>
-  );
+  handleSearch = value => {
+    this.setState({
+      query: value,
+      images: [],
+      page: 1,
+    });
+  };
+
+  handleLoadMore = () => {
+    this.setState(prevState => ({ page: prevState.page + 1 }));
+  };
+
+  setModalImage = url => {
+    this.setState({ modalImage: url });
+  };
+
+  render() {
+    const { images, loading, modalImage } = this.state;
+
+    return (
+      <>
+        <Searchbar onSubmit={this.handleSearch} />
+        <ImageGallery images={images} onClick={this.setModalImage} />
+        
+        {loading && <Loader />}
+        
+        {images.length > 0 && !loading && (
+          <Button onClick={this.handleLoadMore} />
+        )}
+        
+        {modalImage && (
+          <Modal image={modalImage} onClose={() => this.setModalImage(null)} />
+        )}
+      </>
+    );
+  }
 }

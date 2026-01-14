@@ -1,19 +1,28 @@
-import { useEffect } from 'react';
+import { Component } from 'react';
 
-export default function Modal({ image, onClose }) {
-  useEffect(() => {
-    const closeByEsc = e => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeByEsc);
-    return () => window.removeEventListener('keydown', closeByEsc);
-  }, [onClose]);
+export default class Modal extends Component {
+  componentDidMount() {
+    window.addEventListener('keydown', this.handleKeyDown);
+  }
 
-  return (
-    <div className="overlay" onClick={onClose}>
-      <div className="modal">
-        <img src={image} alt="" />
+  componentWillUnmount() {
+    window.removeEventListener('keydown', this.handleKeyDown);
+  }
+
+  handleKeyDown = e => {
+    if (e.key === 'Escape') {
+      this.props.onClose();
+    }
+  };
+
+  render() {
+    const { image, onClose } = this.props;
+    return (
+      <div className="overlay" onClick={onClose}>
+        <div className="modal">
+          <img src={image} alt="" />
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
 }
